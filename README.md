@@ -10,9 +10,17 @@ Requires Node 22+, FFmpeg, and a current browser on macOS or Linux.
 npx skills add akash1520/reel-dub --skill reel-dub
 ```
 
-This installs the skill, which can set up the companion app from this repository on first use. In Pi, ask “Record my voice for a reel about …” or invoke `/skill:reel-dub`. If your agent is not in the installer, put `skills/reel-dub` in your agent's skill directory.
+This installs only the skill. **You install the companion separately**; the skill does not fetch, install, or update executable code. Review the source or choose a revision you trust before running any setup commands:
 
-To run directly from a checkout: `npm ci` and then `npm run reel -- new examples/desk-reset.json`.
+```sh
+git clone https://github.com/akash1520/reel-dub.git ~/.local/share/reel-dub-app
+cd ~/.local/share/reel-dub-app
+npm ci --ignore-scripts
+```
+
+If using an existing reviewed checkout, set `REEL_DUB_APP_DIR` to its absolute path before launching your agent. In Pi, ask “Record my voice for a reel about …” or invoke `/skill:reel-dub`. If your agent is not in the installer, put `skills/reel-dub` in your agent's skill directory.
+
+To run directly from the companion checkout: `node src/cli.mjs new examples/desk-reset.json`. The launcher opens the browser directly and prints a project ID, not the browser access URL.
 
 Press **R** to start and stop a take. The recorder advances automatically. Click an earlier line and press **R** to redo that line. The final take triggers local video assembly. Play the preview to enable MP4 and SRT downloads. Export downloads the exact preview.
 

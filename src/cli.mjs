@@ -39,7 +39,7 @@ async function main() {
     return;
   }
   if (!['new', 'open'].includes(command) || (command === 'new' && (!arg || arg.startsWith('--')))) {
-    console.log('Usage: npm run reel -- new script.json | open [project-id] | list\nAdd --no-open to print the URL without opening the browser.');
+    console.log('Usage: npm run reel -- new script.json | open [project-id] | list\nAdd --no-open to report the project ID without opening the browser.');
     if (command && command !== '--help') process.exitCode = 1;
     return;
   }
@@ -51,12 +51,11 @@ async function main() {
     p = store.create(store.read(input), path.dirname(input));
   } else p = arg && !arg.startsWith('--') ? store.project(arg) : store.list()[0];
   if (!p) throw new Error('No saved projects. Ask Pi to draft a script and start one.');
-  const url = `${origin}/${key}/app/${p.id}`;
-  console.log(url);
-  if (!quiet) {
-    const opener = process.platform === 'darwin' ? 'open' : 'xdg-open';
-    const result = spawnSync(opener, [url], { stdio: 'ignore' });
-    if (result.status !== 0) console.log('Open the printed URL in a browser.');
-  }
+  // Only the desktop opener receives the authenticated URL, never CLI output.
+  if (quiet) { console.log(`Project ID: ${p.id}`); return; }
+  const opener = process.platform === 'darwin' ? 'open' : 'xdg-open';
+  const result = spawnSync(opener, [`${origin}/${key}/app/${p.id}`], { stdio: 'ignore' });
+  if (result.status !== 0) throw new Error(`Could not open the browser for project ${p.id}. Check the system’s default browser and try again.`);
+  console.log(`Opened Reel Dub project ${p.id} in the browser.`);
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

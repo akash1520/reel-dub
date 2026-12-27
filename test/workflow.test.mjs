@@ -66,6 +66,19 @@ test('interrupted retake survives restart and auto-render produces a seekable, p
       return result.json();
     }
     await start();
+    const bin = path.join(home, 'bin'), opened = path.join(home, 'opened-browser-url');
+    await fs.mkdir(bin);
+    await fs.writeFile(path.join(bin, process.platform === 'darwin' ? 'open' : 'xdg-open'), '#!/bin/sh\nprintf "%s" "$1" > "$REEL_DUB_TEST_OPENED"\nprintf "%s\\n" "$1"\n', { mode: 0o700 });
+    const cli = args => execFileSync(process.execPath, ['src/cli.mjs', 'open', p.id, ...args], {
+      encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, REEL_DUB_PORT: String(port), REEL_DUB_TEST_OPENED: opened },
+    });
+    const quiet = cli(['--no-open']);
+    assert.ok(!quiet.includes(key) && !quiet.includes(origin), 'Headless CLI output exposed the browser access URL');
+    assert.match(quiet, /Project ID:/);
+    await assert.rejects(fs.stat(opened), { code: 'ENOENT' });
+    const normal = cli([]);
+    assert.ok(!normal.includes(key) && !normal.includes(origin), 'Browser launch output exposed the browser access URL');
+    assert.ok((await fs.readFile(opened, 'utf8')) === `${base}/app/${p.id}`, 'Only the browser opener should receive the authenticated URL');
     assert.equal((await fetch(`${origin}/wrong/api/${p.id}/state`)).status, 404);
     assert.equal((await req('begin/0','POST','audio/webm',{ origin:'https://example.com' })).status, 403);
     const first = await draft(0);
